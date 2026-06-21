@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Razão Mensal</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Razão Mensal">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#21302A">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; background:#EDEFE3; }
+body { font-family:'IBM Plex Sans',sans-serif; color:#21302A; -webkit-tap-highlight-color:transparent; }
+.font-display { font-family:'Fraunces',serif; }
+.mono { font-family:'IBM Plex Mono',monospace; }
+.hidden { display:none !important; }
+button { font-family:inherit; }
+#app { min-height:100vh; }
+.container { max-width:480px; margin:0 auto; padding:20px 16px 110px; }
+.app-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:20px; }
+.app-title { font-style:italic; font-weight:600; font-size:28px; margin:0; }
+.app-sub { font-size:13px; color:#64705F; margin:4px 0 0; }
+.icon-btn-plain { background:none; border:none; padding:8px; color:#64705F; cursor:pointer; border-radius:50%; }
+.icon-btn-plain:active { background:#E2E4D6; }
+.month-nav { display:flex; align-items:center; justify-content:space-between; }
+.month-nav button { background:none; border:none; padding:8px; color:#21302A; cursor:pointer; border-radius:50%; }
+.month-label { font-weight:600; font-size:19px; }
+.goto-current-wrap { text-align:center; min-height:24px; margin-bottom:10px; }
+.link-muted { background:none; border:none; font-size:12px; color:#64705F; text-decoration:underline; cursor:pointer; padding:6px; }
+.summary-card { background:#FBFBF6; border:1px solid #CBD0BD; border-radius:14px; margin-bottom:14px; overflow:hidden; }
+.summary-row { display:flex; }
+.summary-row + .summary-row { border-top:1px solid #E2E4D6; }
+.summary-cell { flex:1; text-align:center; padding:14px 8px; min-width:0; }
+.summary-cell + .summary-cell { border-left:1px solid #CBD0BD; }
+.caption { font-size:11px; letter-spacing:0.07em; text-transform:uppercase; color:#64705F; margin-bottom:4px; }
+.summary-value { font-weight:600; font-size:15px; }
+.balance-note { font-size:11px; color:#64705F; text-align:center; padding:8px 14px 12px; font-style:italic; }
+.tabs { display:flex; gap:8px; margin-bottom:14px; }
+.tab-btn { flex:1; padding:9px; border-radius:10px; border:1px solid #CBD0BD; background:transparent; color:#64705F; font-size:14px; font-weight:500; cursor:pointer; }
+.tab-btn.active { background:#21302A; border-color:#21302A; color:#FBFBF6; }
+.extrato-toggle { width:100%; display:flex; align-items:center; justify-content:space-between; background:none; border:none; padding:8px 2px; color:#64705F; font-size:14px; font-weight:500; cursor:pointer; }
+.extrato-card { background:#FBFBF6; border:1px solid #CBD0BD; border-radius:14px; padding:14px; background-image:repeating-linear-gradient(to bottom, transparent, transparent 33px, #E2E4D6 34px); }
+.row { display:flex; align-items:flex-start; justify-content:space-between; padding:10px 0; border-bottom:1px solid #E2E4D6; gap:8px; }
+.row:last-child { border-bottom:none; }
+.row-left { min-width:0; flex:1; }
+.row-title-line { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.row-name { font-size:14px; font-weight:500; }
+.row-meta { display:flex; gap:8px; font-size:11px; color:#64705F; text-transform:uppercase; letter-spacing:0.05em; margin-top:2px; flex-wrap:wrap; }
+.row-fonte::before { content:'· '; }
+.row-right { display:flex; align-items:center; gap:4px; flex-shrink:0; }
+.row-value { font-size:14px; font-weight:600; }
+.icon-btn { background:none; border:none; padding:5px; color:#64705F; cursor:pointer; border-radius:6px; }
+.icon-btn:active { background:#E2E4D6; }
+.confirm-dot { width:20px; height:20px; border-radius:50%; border:1.5px solid #CBD0BD; background:#FBFBF6; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; flex-shrink:0; color:#FBFBF6; }
+.confirm-dot.confirmed.income { background:#2E6B4C; border-color:#2E6B4C; }
+.confirm-dot.confirmed.expense { background:#AE4A2C; border-color:#AE4A2C; }
+.confirm-text { font-size:12px; color:#64705F; margin-right:2px; }
+.stamp { font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:600; letter-spacing:0.04em; padding:1px 6px; border:1.5px solid #A9802F; color:#A9802F; border-radius:2px; transform:rotate(-3deg); display:inline-block; }
+.empty-msg { font-size:14px; text-align:center; color:#64705F; font-style:italic; padding:24px 8px; }
+.fab { position:fixed; bottom:calc(24px + env(safe-area-inset-bottom)); right:24px; width:56px; height:56px; border-radius:50%; background:#21302A; color:#FBFBF6; border:none; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(33,48,42,0.35); cursor:pointer; }
+.sheet-overlay { position:fixed; inset:0; background:rgba(33,48,42,0.45); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
+.sheet { width:100%; max-width:480px; background:#FBFBF6; border-radius:20px 20px 0 0; padding:20px; max-height:88vh; overflow-y:auto; }
+.sheet-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.sheet-title { font-weight:600; font-size:19px; margin:0; }
+.close-btn { background:none; border:none; color:#64705F; cursor:pointer; padding:4px; }
+.field { margin-bottom:14px; }
+.field-label { display:block; font-size:11px; letter-spacing:0.07em; text-transform:uppercase; color:#64705F; margin-bottom:5px; }
+.field input[type=text], .field input[type=number], .field input[type=month] { width:100%; padding:10px 12px; border:1px solid #CBD0BD; border-radius:10px; font-size:14px; background:#FFFFFF; color:#21302A; }
+.field-row { display:flex; gap:10px; }
+.field-row .field { flex:1; margin-bottom:14px; }
+.seg { display:flex; gap:8px; }
+.seg-btn { flex:1; padding:9px; border-radius:10px; border:1px solid #CBD0BD; background:transparent; color:#64705F; font-size:13px; font-weight:500; cursor:pointer; }
+.seg-btn.active { background:#21302A; border-color:#21302A; color:#FBFBF6; }
+.checkbox-row { display:flex; align-items:center; gap:8px; font-size:14px; margin-bottom:10px; }
+.form-note { font-size:12px; font-style:italic; color:#64705F; margin-bottom:12px; }
+.sheet-buttons { display:flex; gap:10px; margin-top:6px; }
+.btn-primary { flex:1; padding:11px; border-radius:10px; border:none; background:#21302A; color:#FBFBF6; font-size:14px; font-weight:500; cursor:pointer; }
+.btn-primary:disabled { background:#CBD0BD; cursor:not-allowed; }
+.btn-ghost { flex:1; padding:11px; border-radius:10px; border:1px solid #CBD0BD; background:transparent; color:#64705F; font-size:14px; font-weight:500; cursor:pointer; }
+.btn-danger { flex:1; padding:11px; border-radius:10px; border:none; background:#AE4A2C; color:#FBFBF6; font-size:14px; font-weight:500; cursor:pointer; }
+.full { width:100%; }
+.lock-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+.lock-card { width:100%; max-width:340px; background:#FBFBF6; border:1px solid #CBD0BD; border-radius:18px; padding:28px 24px; text-align:center; }
+.lock-icon { color:#A9802F; margin-bottom:10px; display:flex; justify-content:center; }
+.lock-title { font-style:italic; font-weight:600; font-size:24px; margin:0 0 6px; }
+.lock-sub { font-size:13px; color:#64705F; margin:0 0 18px; }
+.pin-field { width:100%; text-align:center; letter-spacing:10px; font-size:22px; font-family:'IBM Plex Mono',monospace; padding:12px 44px 12px 12px; border:1px solid #CBD0BD; border-radius:10px; background:#FFFFFF; color:#21302A; }
+.pin-wrap { position:relative; }
+.pin-eye { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64705F; padding:8px; cursor:pointer; }
+.summary-card { position:relative; }
+.hide-values-btn { position:absolute; top:10px; right:10px; background:none; border:none; color:#64705F; padding:6px; cursor:pointer; border-radius:50%; }
+.hide-values-btn:active { background:#E2E4D6; }
+.lock-error { font-size:12px; color:#AE4A2C; min-height:16px; margin:8px 0; }
+.forgot-box { margin-top:14px; text-align:left; font-size:12px; color:#64705F; background:#F3E3DC; border-radius:10px; padding:12px; }
+.row-buttons { display:flex; gap:8px; margin-top:10px; }
+.setting-action { width:100%; text-align:left; padding:12px 4px; border:none; background:none; font-size:14px; color:#21302A; display:flex; align-items:center; gap:10px; cursor:pointer; border-bottom:1px solid #E2E4D6; }
+.setting-action.danger { color:#AE4A2C; }
+.donut-wrap { display:flex; justify-content:center; margin:8px 0 18px; }
+.donut { width:160px; height:160px; border-radius:50%; position:relative; }
+.donut-hole { position:absolute; inset:24px; background:#FBFBF6; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.donut-hole .donut-total { font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:15px; }
+.legend-row { display:flex; align-items:center; gap:8px; padding:7px 0; }
+.legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.legend-name { flex:1; font-size:13px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.legend-bar-bg { height:5px; background:#E2E4D6; border-radius:3px; overflow:hidden; margin-top:3px; }
+.legend-bar-fill { height:100%; border-radius:3px; }
+.legend-value { font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; white-space:nowrap; }
+.legend-pct { font-size:11px; color:#64705F; width:38px; text-align:right; }
+.fonte-row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #E2E4D6; }
+.fonte-row:last-child { border-bottom:none; }
+.fonte-name { font-size:13px; font-weight:500; }
+.fonte-count { font-size:11px; color:#64705F; }
+.fonte-value { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; }
+.dash-section-title { font-size:14px; font-weight:600; margin:0 0 10px; }
+::placeholder { color:#9BA596; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const COLOR = { ink:'#21302A', inkSoft:'#64705F', green:'#2E6B4C', rust:'#AE4A2C', gold:'#A9802F', rule:'#CBD0BD', ruleLight:'#E2E4D6', card:'#FBFBF6' };
+
+const ICON = {
+  check: "<svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>",
+  x: "<svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>",
+  pencil: "<svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'/></svg>",
+  trash: "<svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6'/><path d='M14 11v6'/><path d='M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/></svg>",
+  chevronLeft: "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='15 18 9 12 15 6'/></svg>",
+  chevronRight: "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='9 18 15 12 9 6'/></svg>",
+  chevronDown: "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>",
+  chevronUp: "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='18 15 12 9 6 15'/></svg>",
+  plus: "<svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><line x1='12' y1='5' x2='12' y2='19'/><line x1='5' y1='12' x2='19' y2='12'/></svg>",
+  gear: "<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>",
+  lock: "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg>",
+  eye: "<svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/><circle cx='12' cy='12' r='3'/></svg>",
+  eyeOff: "<svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94'/><path d='M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19'/><path d='M14.12 14.12a3 3 0 1 1-4.24-4.24'/><line x1='1' y1='1' x2='23' y2='23'/></svg>"
+};
+
+const CATEGORIAS_RECEITA = ['Salário','Freelance','Investimentos','Outros'];
+const CATEGORIAS_DESPESA = ['Moradia','Alimentação','Mercado','Transporte','Saúde','Lazer','Dívidas','Outros'];
+const FONTES_PRESET = ['Dinheiro','Pix','Cartão próprio','Débito automático','Transferência'];
+const PALETTE = ['#AE4A2C','#A9802F','#2E6B4C','#5C7A99','#8A5B73','#C97A3D','#4F8780','#7C6A4E'];
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+function escapeHTML(str) {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, function(c) {
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+  });
+}
+
+function formatBRL(v) { return new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' }).format(v || 0); }
+
+function maskCurrency(v) { return state.valuesHidden ? 'R$ ••••' : formatBRL(v); }
+
+function pinFieldHTML(id, placeholder, extraStyle) {
+  return '<div class="pin-wrap"><input id="' + id + '" type="password" maxlength="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="pin-field" style="' + (extraStyle||'') + '" placeholder="' + placeholder + '">' +
+    '<button type="button" class="pin-eye" data-pin-toggle="' + id + '" title="Mostrar/ocultar senha">' + ICON.eye + '</button></div>';
+}
+
+function monthLabel(monthStr) {
+  const parts = monthStr.split('-').map(Number);
+  const d = new Date(parts[0], parts[1]-1, 1);
+  const label = d.toLocaleDateString('pt-BR', { month:'long', year:'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function shiftMonth(monthStr, delta) {
+  const parts = monthStr.split('-').map(Number);
+  const d = new Date(parts[0], parts[1]-1+delta, 1);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+
+function currentMonthStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+
+function monthDiff(a, b) {
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+  return (pb[0]-pa[0])*12 + (pb[1]-pa[1]);
+}
+
+function entryForMonth(entry, monthStr) {
+  if (entry.kind === 'single') {
+    return entry.month === monthStr ? Object.assign({}, entry, { displayValue: entry.value, parcelaInfo: null }) : null;
+  }
+  if (entry.kind === 'recurring') {
+    const afterStart = monthDiff(entry.month, monthStr) >= 0;
+    const beforeEnd = !entry.endMonth || monthDiff(monthStr, entry.endMonth) >= 0;
+    return (afterStart && beforeEnd) ? Object.assign({}, entry, { displayValue: entry.value, parcelaInfo: null }) : null;
+  }
+  if (entry.kind === 'installment') {
+    const diff = monthDiff(entry.month, monthStr);
+    if (diff >= 0 && diff < entry.installments) {
+      return Object.assign({}, entry, { displayValue: entry.value, parcelaInfo: (diff+1) + '/' + entry.installments });
+    }
+    return null;
+  }
+  return null;
+}
+
+function colorForCategory(name) {
+  let h = 0;
+  for (let i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+function safeGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e) { return fallback; }
+}
+function safeSet(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch(e) {}
+}
+function safeGetRaw(key) {
+  try { return localStorage.getItem(key); } catch(e) { return null; }
+}
+function safeSetRaw(key, value) {
+  try { localStorage.setItem(key, value); } catch(e) {}
+}
+function getPin() { return safeGetRaw('razao-pin'); }
+function setPin(p) { safeSetRaw('razao-pin', p); }
+
+const state = {
+  screen: 'loading',
+  entries: [],
+  confirmations: {},
+  view: 'extrato',
+  selectedMonth: currentMonthStr(),
+  showExtrato: false,
+  showForm: false,
+  editingId: null,
+  formType: 'expense',
+  formKind: 'single',
+  pendingDeleteId: null,
+  settingsOpen: false,
+  changePinOpen: false,
+  dangerResetOpen: false,
+  failedAttempts: 0,
+  valuesHidden: false
+};
+
+function loadData() {
+  state.entries = safeGet('razao-entries', []);
+  state.confirmations = safeGet('razao-confirm', {});
+  state.valuesHidden = safeGet('razao-hide-values', false);
+}
+function saveEntries() { safeSet('razao-entries', state.entries); }
+function saveConfirmations() { safeSet('razao-confirm', state.confirmations); }
+
+function computeMonthEntries(monthStr) {
+  return state.entries.map(function(e) {
+    const occ = entryForMonth(e, monthStr);
+    if (!occ) return null;
+    occ.confirmed = !!state.confirmations[e.id + '__' + monthStr];
+    return occ;
+  }).filter(Boolean);
+}
+
+/* ---------- RENDER ---------- */
+
+function render() {
+  const app = document.getElementById('app');
+  if (state.screen === 'setup-pin') app.innerHTML = renderSetupPin();
+  else if (state.screen === 'lock') app.innerHTML = renderLock();
+  else app.innerHTML = renderMain();
+  afterRender();
+}
+
+function renderSetupPin() {
+  return '<div class="lock-screen"><div class="lock-card">' +
+    '<div class="lock-icon">' + ICON.lock + '</div>' +
+    '<h1 class="font-display lock-title">Razão Mensal</h1>' +
+    '<p class="lock-sub">Crie uma senha de 4 dígitos para proteger seu orçamento. Pode usar números ou letras.</p>' +
+    pinFieldHTML('pin1', 'Nova senha') +
+    '<div style="margin-top:10px;">' + pinFieldHTML('pin2', 'Confirme a senha') + '</div>' +
+    '<p id="setup-error" class="lock-error"></p>' +
+    '<button data-action="submit-setup" class="btn-primary full">Criar senha e começar</button>' +
+    '</div></div>';
+}
+
+function renderLock() {
+  return '<div class="lock-screen"><div class="lock-card">' +
+    '<div class="lock-icon">' + ICON.lock + '</div>' +
+    '<h1 class="font-display lock-title">Razão Mensal</h1>' +
+    '<p class="lock-sub">Digite sua senha de 4 dígitos</p>' +
+    pinFieldHTML('pin-input', '••••') +
+    '<p id="lock-error" class="lock-error"></p>' +
+    '<button data-action="submit-unlock" class="btn-primary full">Entrar</button>' +
+    '<button id="forgot-link" data-action="forgot-pin" class="link-muted hidden">Esqueci minha senha</button>' +
+    '<div id="forgot-confirm" class="forgot-box hidden">' +
+      '<p>Isso vai apagar todos os dados salvos e recomeçar do zero. Não tem como desfazer.</p>' +
+      '<div class="row-buttons">' +
+        '<button data-action="cancel-forgot" class="btn-ghost">Cancelar</button>' +
+        '<button data-action="confirm-reset-all" class="btn-danger">Apagar tudo</button>' +
+      '</div>' +
+    '</div>' +
+    '</div></div>';
+}
+
+function renderMain() {
+  const monthEntries = computeMonthEntries(state.selectedMonth);
+  const income = monthEntries.filter(function(e){ return e.type === 'income'; });
+  const expense = monthEntries.filter(function(e){ return e.type === 'expense'; });
+  const totalIncome = income.reduce(function(s,e){ return s+e.displayValue; }, 0);
+  const totalExpense = expense.reduce(function(s,e){ return s+e.displayValue; }, 0);
+  const floating = totalIncome - totalExpense;
+  const confirmedIncome = income.filter(function(e){return e.confirmed;}).reduce(function(s,e){return s+e.displayValue;},0);
+  const confirmedExpense = expense.filter(function(e){return e.confirmed;}).reduce(function(s,e){return s+e.displayValue;},0);
+  const available = confirmedIncome - confirmedExpense;
+
+  let html = '<div class="container">';
+  html += renderHeader();
+  html += renderMonthNav();
+  html += renderSummary(totalIncome, totalExpense, floating, available);
+  html += renderTabs();
+  html += (state.view === 'extrato') ? renderExtratoView(income, expense) : renderDashboardView(expense);
+  html += '</div>';
+  html += renderFab();
+  if (state.showForm) html += renderFormSheet();
+  if (state.settingsOpen) html += renderSettingsSheet();
+  return html;
+}
+
+function renderHeader() {
+  return '<div class="app-header"><div>' +
+    '<h1 class="font-display app-title">Razão Mensal</h1>' +
+    '<p class="app-sub">receitas, despesas e parcelas, mês a mês</p>' +
+    '</div><button class="icon-btn-plain" data-action="open-settings" title="Configurações">' + ICON.gear + '</button></div>';
+}
+
+function renderMonthNav() {
+  const showGoto = state.selectedMonth !== currentMonthStr();
+  return '<div class="month-nav">' +
+    '<button data-action="prev-month" title="Mês anterior">' + ICON.chevronLeft + '</button>' +
+    '<div class="font-display month-label">' + monthLabel(state.selectedMonth) + '</div>' +
+    '<button data-action="next-month" title="Próximo mês">' + ICON.chevronRight + '</button>' +
+    '</div><div class="goto-current-wrap">' +
+    (showGoto ? '<button class="link-muted" data-action="goto-current">voltar para o mês atual</button>' : '') +
+    '</div>';
+}
+
+function renderSummary(ti, te, floating, available) {
+  return '<div class="summary-card">' +
+    '<button class="hide-values-btn" data-action="toggle-hide-values" title="' + (state.valuesHidden?'Mostrar valores':'Ocultar valores') + '">' + (state.valuesHidden?ICON.eyeOff:ICON.eye) + '</button>' +
+    '<div class="summary-row">' +
+      '<div class="summary-cell"><div class="caption">Receitas</div><div class="summary-value mono" style="color:' + COLOR.green + '">' + maskCurrency(ti) + '</div></div>' +
+      '<div class="summary-cell"><div class="caption">Despesas</div><div class="summary-value mono" style="color:' + COLOR.rust + '">' + maskCurrency(te) + '</div></div>' +
+    '</div><div class="summary-row">' +
+      '<div class="summary-cell"><div class="caption">Projetado</div><div class="summary-value mono" style="color:' + (floating>=0?COLOR.ink:COLOR.rust) + '">' + maskCurrency(floating) + '</div></div>' +
+      '<div class="summary-cell"><div class="caption">Disponível</div><div class="summary-value mono" style="color:' + (available>=0?COLOR.ink:COLOR.rust) + '">' + maskCurrency(available) + '</div></div>' +
+    '</div>' +
+    '<div class="balance-note">Projetado considera tudo previsto no mês · Disponível conta só o que já foi confirmado</div>' +
+    '</div>';
+}
+
+function renderTabs() {
+  return '<div class="tabs">' +
+    '<button class="tab-btn ' + (state.view==='extrato'?'active':'') + '" data-action="set-view" data-value="extrato">Extrato</button>' +
+    '<button class="tab-btn ' + (state.view==='dashboard'?'active':'') + '" data-action="set-view" data-value="dashboard">Dashboard</button>' +
+    '</div>';
+}
+
+function entryRowHTML(entry, color, typeClass, confirmLabel) {
+  const pendingDelete = state.pendingDeleteId === entry.id;
+  let html = '<div class="row"><div class="row-left"><div class="row-title-line">';
+  html += '<button class="confirm-dot ' + (entry.confirmed ? ('confirmed ' + typeClass) : '') + '" data-action="toggle-confirm" data-id="' + entry.id + '" title="' + (entry.confirmed ? 'Confirmado' : confirmLabel) + '">' + (entry.confirmed ? ICON.check : '') + '</button>';
+  html += '<span class="row-name">' + escapeHTML(entry.name) + '</span>';
+  if (entry.parcelaInfo) html += '<span class="stamp">PARC ' + entry.parcelaInfo + '</span>';
+  html += '</div><div class="row-meta">';
+  if (entry.category) html += '<span>' + escapeHTML(entry.category) + '</span>';
+  if (entry.fonte) html += '<span class="row-fonte">' + escapeHTML(entry.fonte) + '</span>';
+  html += '</div></div>';
+  if (pendingDelete) {
+    html += '<div class="row-right"><span class="confirm-text">Excluir?</span>' +
+      '<button class="icon-btn" data-action="confirm-delete" data-id="' + entry.id + '" style="color:' + COLOR.rust + '">' + ICON.check + '</button>' +
+      '<button class="icon-btn" data-action="cancel-delete">' + ICON.x + '</button></div>';
+  } else {
+    html += '<div class="row-right"><span class="row-value mono" style="color:' + color + '">' + maskCurrency(entry.displayValue) + '</span>' +
+      '<button class="icon-btn" data-action="edit-entry" data-id="' + entry.id + '">' + ICON.pencil + '</button>' +
+      '<button class="icon-btn" data-action="request-delete" data-id="' + entry.id + '">' + ICON.trash + '</button></div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderExtratoView(income, expense) {
+  let html = '<button class="extrato-toggle" data-action="toggle-extrato"><span>' +
+    (state.showExtrato ? 'Recolher extrato' : 'Ver extrato completo') + '</span>' +
+    (state.showExtrato ? ICON.chevronUp : ICON.chevronDown) + '</button>';
+
+  if (state.showExtrato) {
+    html += '<div class="extrato-card">';
+    html += '<div class="caption" style="color:' + COLOR.green + '">Receitas</div>';
+    html += income.length === 0
+      ? '<p class="empty-msg" style="padding:8px 0;font-size:12px;">Nenhum lançamento neste mês.</p>'
+      : income.map(function(e){ return entryRowHTML(e, COLOR.green, 'income', 'Marcar como recebido'); }).join('');
+    html += '<div style="height:14px"></div>';
+    html += '<div class="caption" style="color:' + COLOR.rust + '">Despesas</div>';
+    html += expense.length === 0
+      ? '<p class="empty-msg" style="padding:8px 0;font-size:12px;">Nenhum lançamento neste mês.</p>'
+      : expense.map(function(e){ return entryRowHTML(e, COLOR.rust, 'expense', 'Marcar como pago'); }).join('');
+    html += '</div>';
+  }
+  if (state.entries.length === 0) {
+    html += '<p class="empty-msg">Seu razão está em branco. Toque no + para lançar a primeira receita ou despesa.</p>';
+  }
+  return html;
+}
+
+function renderDashboardView(expenseEntries) {
+  if (expenseEntries.length === 0) {
+    return '<div class="extrato-card"><p class="empty-msg">Nenhuma despesa neste mês para mostrar no dashboard.</p></div>';
+  }
+  const catMap = {};
+  expenseEntries.forEach(function(e) {
+    const k = (e.category && e.category.trim()) ? e.category.trim() : 'Sem categoria';
+    catMap[k] = (catMap[k] || 0) + e.displayValue;
+  });
+  const total = Object.values(catMap).reduce(function(a,b){return a+b;}, 0);
+  const sorted = Object.entries(catMap).sort(function(a,b){return b[1]-a[1];});
+
+  let acc = 0;
+  const stops = sorted.map(function(pair) {
+    const name = pair[0], val = pair[1];
+    const start = total ? (acc/total*100) : 0;
+    acc += val;
+    const end = total ? (acc/total*100) : 0;
+    return colorForCategory(name) + ' ' + start + '% ' + end + '%';
+  });
+  const donutBg = 'conic-gradient(' + stops.join(', ') + ')';
+
+  let html = '<div class="extrato-card"><div class="dash-section-title">Concentração de gastos por categoria</div>';
+  html += '<div class="donut-wrap"><div class="donut" style="background:' + donutBg + '">' +
+    '<div class="donut-hole"><div class="caption">Total</div><div class="donut-total mono">' + maskCurrency(total) + '</div></div>' +
+    '</div></div>';
+
+  html += sorted.map(function(pair) {
+    const name = pair[0], val = pair[1];
+    const pct = total ? (val/total*100) : 0;
+    const c = colorForCategory(name);
+    return '<div class="legend-row"><span class="legend-dot" style="background:' + c + '"></span>' +
+      '<div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;gap:8px;">' +
+      '<span class="legend-name">' + escapeHTML(name) + '</span>' +
+      '<span class="legend-value">' + maskCurrency(val) + '</span></div>' +
+      '<div class="legend-bar-bg"><div class="legend-bar-fill" style="width:' + pct + '%;background:' + c + '"></div></div></div>' +
+      '<span class="legend-pct">' + pct.toFixed(0) + '%</span></div>';
+  }).join('');
+  html += '</div>';
+
+  const fonteMap = {};
+  expenseEntries.forEach(function(e) {
+    if (!e.fonte || !e.fonte.trim()) return;
+    const k = e.fonte.trim();
+    if (!fonteMap[k]) fonteMap[k] = { total:0, count:0 };
+    fonteMap[k].total += e.displayValue;
+    fonteMap[k].count += 1;
+  });
+  const fonteSorted = Object.entries(fonteMap).sort(function(a,b){return b[1].total-a[1].total;});
+
+  if (fonteSorted.length > 0) {
+    html += '<div class="extrato-card" style="margin-top:14px;"><div class="dash-section-title">Quanto vai para cada fonte de pagamento</div>';
+    html += fonteSorted.map(function(pair) {
+      const name = pair[0], d = pair[1];
+      return '<div class="fonte-row"><div><div class="fonte-name">' + escapeHTML(name) + '</div>' +
+        '<div class="fonte-count">' + d.count + (d.count>1?' lançamentos':' lançamento') + '</div></div>' +
+        '<div class="fonte-value">' + maskCurrency(d.total) + '</div></div>';
+    }).join('');
+    html += '</div>';
+  }
+  return html;
+}
+
+function renderFab() {
+  return '<button class="fab" data-action="open-new" data-type="expense" title="Novo lançamento">' + ICON.plus + '</button>';
+}
+
+function renderFormSheet() {
+  const editEntry = state.editingId ? state.entries.find(function(e){return e.id===state.editingId;}) : null;
+  const catPreset = state.formType === 'income' ? CATEGORIAS_RECEITA : CATEGORIAS_DESPESA;
+  const usedCats = state.entries.filter(function(e){return e.type===state.formType;}).map(function(e){return e.category;}).filter(Boolean);
+  const allCats = Array.from(new Set(catPreset.concat(usedCats)));
+  const usedFontes = state.entries.map(function(e){return e.fonte;}).filter(Boolean);
+  const allFontes = Array.from(new Set(FONTES_PRESET.concat(usedFontes)));
+
+  let html = '<div class="sheet-overlay" id="form-overlay"><div class="sheet" id="form-sheet-inner">';
+  html += '<div class="sheet-header"><h2 class="font-display sheet-title">' + (editEntry ? 'Editar lançamento' : 'Novo lançamento') + '</h2>' +
+    '<button class="close-btn" data-action="close-form" title="Fechar">' + ICON.x + '</button></div>';
+
+  html += '<div class="field"><div class="seg" id="form-type-seg">' +
+    '<button type="button" class="seg-btn ' + (state.formType==='expense'?'active':'') + '" data-value="expense">Despesa</button>' +
+    '<button type="button" class="seg-btn ' + (state.formType==='income'?'active':'') + '" data-value="income">Receita</button>' +
+    '</div></div>';
+
+  html += '<div class="field"><label class="field-label">Nome</label>' +
+    '<input type="text" id="f-name" value="' + escapeHTML(editEntry ? editEntry.name : '') + '" placeholder="' + (state.formType==='income'?'Ex: Salário':'Ex: Padaria') + '"></div>';
+
+  html += '<div class="field"><label class="field-label">Categoria (opcional)</label>' +
+    '<input type="text" id="f-category" list="cat-list" value="' + escapeHTML(editEntry ? (editEntry.category||'') : '') + '" placeholder="Ex: Alimentação">' +
+    '<datalist id="cat-list">' + allCats.map(function(c){return '<option value="' + escapeHTML(c) + '">';}).join('') + '</datalist></div>';
+
+  html += '<div class="field"><label class="field-label">' + (state.formType==='expense'?'Fonte de pagamento (opcional)':'Origem (opcional)') + '</label>' +
+    '<input type="text" id="f-fonte" list="fonte-list" value="' + escapeHTML(editEntry ? (editEntry.fonte||'') : '') + '" placeholder="' + (state.formType==='expense'?'Ex: Cartão da mãe':'Ex: Pix cliente') + '">' +
+    '<datalist id="fonte-list">' + allFontes.map(function(c){return '<option value="' + escapeHTML(c) + '">';}).join('') + '</datalist></div>';
+
+  html += '<div class="field"><label class="field-label">Tipo de lançamento</label><div class="seg" id="form-kind-seg">' +
+    '<button type="button" class="seg-btn ' + (state.formKind==='single'?'active':'') + '" data-value="single">Único</button>' +
+    '<button type="button" class="seg-btn ' + (state.formKind==='recurring'?'active':'') + '" data-value="recurring">Recorrente</button>' +
+    '<button type="button" class="seg-btn ' + (state.formKind==='installment'?'active':'') + '" data-value="installment">Parcelado</button>' +
+    '</div></div>';
+
+  html += '<div class="field-row"><div class="field"><label class="field-label" id="value-label">' + (state.formKind==='installment'?'Valor da parcela (R$)':'Valor (R$)') + '</label>' +
+    '<input type="number" inputmode="decimal" min="0" step="0.01" id="f-value" value="' + (editEntry ? editEntry.value : '') + '" placeholder="0,00"></div>' +
+    '<div class="field ' + (state.formKind==='installment'?'':'hidden') + '" id="installments-field"><label class="field-label">Nº de parcelas</label>' +
+    '<input type="number" min="2" step="1" id="f-installments" value="' + (editEntry && editEntry.installments ? editEntry.installments : '') + '" placeholder="Ex: 12"></div></div>';
+
+  html += '<div class="field"><label class="field-label" id="month-label">' + (state.formKind==='single'?'Mês':'Mês de início') + '</label>' +
+    '<input type="month" id="f-month" value="' + (editEntry ? editEntry.month : state.selectedMonth) + '"></div>';
+
+  html += '<div class="field ' + (state.formKind==='recurring'?'':'hidden') + '" id="endmonth-checkbox-wrap">' +
+    '<label class="checkbox-row"><input type="checkbox" id="f-hasend" ' + (editEntry && editEntry.endMonth ? 'checked' : '') + '> Definir mês final</label>' +
+    '<div id="endmonth-field" class="' + (editEntry && editEntry.endMonth ? '' : 'hidden') + '">' +
+    '<input type="month" id="f-endmonth" value="' + (editEntry && editEntry.endMonth ? editEntry.endMonth : '') + '"></div></div>';
+
+  if (editEntry && editEntry.kind !== 'single') {
+    html += '<p class="form-note">Alterar este lançamento atualiza todos os meses em que ele aparece.</p>';
+  }
+
+  html += '<div class="sheet-buttons"><button class="btn-ghost" data-action="close-form">Cancelar</button>' +
+    '<button class="btn-primary" id="btn-save-entry" data-action="save-entry" disabled>Salvar lançamento</button></div>';
+
+  html += '</div></div>';
+  return html;
+}
+
+function renderSettingsSheet() {
+  let html = '<div class="sheet-overlay" id="settings-overlay"><div class="sheet">';
+  html += '<div class="sheet-header"><h2 class="font-display sheet-title">Configurações</h2>' +
+    '<button class="close-btn" data-action="close-settings">' + ICON.x + '</button></div>';
+
+  html += '<button class="setting-action" data-action="lock-now">' + ICON.lock + ' Bloquear agora</button>';
+  html += '<button class="setting-action" data-action="open-change-pin">' + ICON.gear + ' Alterar senha</button>';
+
+  if (state.changePinOpen) {
+    html += '<div style="margin-top:14px;">' +
+      '<div class="field"><label class="field-label">Senha atual</label>' + pinFieldHTML('cp-current', '••••', 'letter-spacing:6px;font-size:16px;padding:8px 40px 8px 8px;') + '</div>' +
+      '<div class="field"><label class="field-label">Nova senha (4 dígitos)</label>' + pinFieldHTML('cp-new1', '••••', 'letter-spacing:6px;font-size:16px;padding:8px 40px 8px 8px;') + '</div>' +
+      '<div class="field"><label class="field-label">Confirme a nova senha</label>' + pinFieldHTML('cp-new2', '••••', 'letter-spacing:6px;font-size:16px;padding:8px 40px 8px 8px;') + '</div>' +
+      '<p id="cp-error" class="lock-error" style="text-align:left;"></p>' +
+      '<button class="btn-primary full" data-action="submit-change-pin">Salvar nova senha</button>' +
+      '</div>';
+  }
+
+  html += '<div style="margin-top:20px;">';
+  if (!state.dangerResetOpen) {
+    html += '<button class="setting-action danger" data-action="open-danger-reset">' + ICON.trash + ' Apagar todos os dados</button>';
+  } else {
+    html += '<div class="forgot-box"><p>Isso apaga todos os lançamentos e a senha salva. Não tem como desfazer.</p>' +
+      '<div class="row-buttons"><button class="btn-ghost" data-action="cancel-danger-reset">Cancelar</button>' +
+      '<button class="btn-danger" data-action="confirm-danger-reset">Apagar tudo</button></div></div>';
+  }
+  html += '</div></div></div>';
+  return html;
+}
+
+/* ---------- ACTIONS ---------- */
+
+function handleSubmitSetup() {
+  const p1 = document.getElementById('pin1').value;
+  const p2 = document.getElementById('pin2').value;
+  const err = document.getElementById('setup-error');
+  if (!/^[A-Za-z0-9]{4}$/.test(p1)) { err.textContent = 'Use 4 letras ou números.'; return; }
+  if (p1 !== p2) { err.textContent = 'As senhas não coincidem.'; return; }
+  setPin(p1);
+  state.screen = 'app';
+  render();
+}
+
+function handleSubmitUnlock() {
+  const input = document.getElementById('pin-input');
+  const p = input.value;
+  const err = document.getElementById('lock-error');
+  if (p.length !== 4) { err.textContent = 'A senha tem 4 caracteres.'; return; }
+  if (p === getPin()) {
+    state.screen = 'app';
+    state.failedAttempts = 0;
+    render();
+  } else {
+    state.failedAttempts++;
+    err.textContent = 'Senha incorreta.';
+    input.value = '';
+    if (state.failedAttempts >= 3) {
+      const link = document.getElementById('forgot-link');
+      if (link) link.classList.remove('hidden');
+    }
+  }
+}
+
+function handleResetAll() {
+  try {
+    localStorage.removeItem('razao-entries');
+    localStorage.removeItem('razao-confirm');
+    localStorage.removeItem('razao-pin');
+  } catch(e) {}
+  state.entries = [];
+  state.confirmations = {};
+  state.screen = 'setup-pin';
+  state.failedAttempts = 0;
+  render();
+}
+
+function handleChangePin() {
+  const current = document.getElementById('cp-current').value;
+  const n1 = document.getElementById('cp-new1').value;
+  const n2 = document.getElementById('cp-new2').value;
+  const err = document.getElementById('cp-error');
+  if (current !== getPin()) { err.textContent = 'Senha atual incorreta.'; return; }
+  if (!/^[A-Za-z0-9]{4}$/.test(n1)) { err.textContent = 'Nova senha precisa ter 4 letras ou números.'; return; }
+  if (n1 !== n2) { err.textContent = 'As senhas novas não coincidem.'; return; }
+  setPin(n1);
+  state.changePinOpen = false;
+  state.settingsOpen = false;
+  render();
+}
+
+function openNewForm(type) {
+  state.editingId = null;
+  state.formType = type;
+  state.formKind = 'single';
+  state.showForm = true;
+  render();
+}
+
+function openEditForm(id) {
+  const entry = state.entries.find(function(e){return e.id===id;});
+  if (!entry) return;
+  state.editingId = id;
+  state.formType = entry.type;
+  state.formKind = entry.kind;
+  state.showForm = true;
+  render();
+}
+
+function handleSaveEntry() {
+  const name = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-category').value.trim();
+  const fonte = document.getElementById('f-fonte').value.trim();
+  const value = parseFloat((document.getElementById('f-value').value || '').replace(',', '.'));
+  const month = document.getElementById('f-month').value;
+  if (!name || !value || value <= 0 || !month) return;
+
+  const base = { id: state.editingId || uid(), type: state.formType, kind: state.formKind, name: name, category: category, fonte: fonte, value: value, month: month };
+
+  if (state.formKind === 'installment') {
+    const n = parseInt(document.getElementById('f-installments').value, 10);
+    base.installments = (n && n >= 2) ? n : 2;
+  }
+  if (state.formKind === 'recurring') {
+    const hasEnd = document.getElementById('f-hasend').checked;
+    const endMonth = document.getElementById('f-endmonth').value;
+    if (hasEnd && endMonth) base.endMonth = endMonth;
+  }
+
+  const idx = state.entries.findIndex(function(e){return e.id===base.id;});
+  if (idx >= 0) state.entries[idx] = base; else state.entries.push(base);
+  saveEntries();
+  state.showForm = false;
+  state.editingId = null;
+  render();
+}
+
+function handleDeleteEntry(id) {
+  state.entries = state.entries.filter(function(e){return e.id!==id;});
+  Object.keys(state.confirmations).forEach(function(k){
+    if (k.indexOf(id + '__') === 0) delete state.confirmations[k];
+  });
+  saveEntries();
+  saveConfirmations();
+  state.pendingDeleteId = null;
+  render();
+}
+
+function handleToggleConfirm(id) {
+  const key = id + '__' + state.selectedMonth;
+  state.confirmations[key] = !state.confirmations[key];
+  saveConfirmations();
+  render();
+}
+
+function validateForm() {
+  const nameEl = document.getElementById('f-name');
+  const valueEl = document.getElementById('f-value');
+  const monthEl = document.getElementById('f-month');
+  if (!nameEl || !valueEl || !monthEl) return;
+  const name = nameEl.value.trim();
+  const value = parseFloat((valueEl.value || '').replace(',', '.'));
+  const month = monthEl.value;
+  let valid = !!(name && value > 0 && month);
+  if (state.formKind === 'installment') {
+    const instEl = document.getElementById('f-installments');
+    const n = instEl ? parseInt(instEl.value, 10) : 0;
+    if (!n || n < 2) valid = false;
+  }
+  const btn = document.getElementById('btn-save-entry');
+  if (btn) btn.disabled = !valid;
+}
+
+function restrictAlnum(el) {
+  el.addEventListener('input', function() {
+    el.value = el.value.replace(/[^A-Za-z0-9]/g, '').slice(0,4);
+  });
+}
+
+function wireFormSheet() {
+  const typeSeg = document.getElementById('form-type-seg');
+  if (typeSeg) {
+    typeSeg.querySelectorAll('.seg-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        typeSeg.querySelectorAll('.seg-btn').forEach(function(b){b.classList.remove('active');});
+        btn.classList.add('active');
+        state.formType = btn.dataset.value;
+        const fonteLabel = document.querySelector('#f-fonte').previousElementSibling;
+        if (fonteLabel) fonteLabel.textContent = state.formType === 'expense' ? 'Fonte de pagamento (opcional)' : 'Origem (opcional)';
+      });
+    });
+  }
+  const kindSeg = document.getElementById('form-kind-seg');
+  if (kindSeg) {
+    kindSeg.querySelectorAll('.seg-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        kindSeg.querySelectorAll('.seg-btn').forEach(function(b){b.classList.remove('active');});
+        btn.classList.add('active');
+        state.formKind = btn.dataset.value;
+        document.getElementById('installments-field').classList.toggle('hidden', state.formKind !== 'installment');
+        document.getElementById('endmonth-checkbox-wrap').classList.toggle('hidden', state.formKind !== 'recurring');
+        document.getElementById('value-label').textContent = state.formKind === 'installment' ? 'Valor da parcela (R$)' : 'Valor (R$)';
+        document.getElementById('month-label').textContent = state.formKind === 'single' ? 'Mês' : 'Mês de início';
+        validateForm();
+      });
+    });
+  }
+  const hasEndCb = document.getElementById('f-hasend');
+  if (hasEndCb) {
+    hasEndCb.addEventListener('change', function() {
+      document.getElementById('endmonth-field').classList.toggle('hidden', !hasEndCb.checked);
+    });
+  }
+  ['f-name','f-value','f-installments','f-month'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', validateForm);
+  });
+  validateForm();
+}
+
+/* ---------- EVENTS ---------- */
+
+document.addEventListener('click', function(e) {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+  switch (action) {
+    case 'submit-setup': handleSubmitSetup(); break;
+    case 'submit-unlock': handleSubmitUnlock(); break;
+    case 'forgot-pin':
+      document.getElementById('forgot-confirm').classList.remove('hidden');
+      el.classList.add('hidden');
+      break;
+    case 'cancel-forgot':
+      document.getElementById('forgot-confirm').classList.add('hidden');
+      const fl = document.getElementById('forgot-link');
+      if (fl) fl.classList.remove('hidden');
+      break;
+    case 'confirm-reset-all': handleResetAll(); break;
+    case 'prev-month': state.selectedMonth = shiftMonth(state.selectedMonth, -1); state.pendingDeleteId=null; render(); break;
+    case 'next-month': state.selectedMonth = shiftMonth(state.selectedMonth, 1); state.pendingDeleteId=null; render(); break;
+    case 'goto-current': state.selectedMonth = currentMonthStr(); state.pendingDeleteId=null; render(); break;
+    case 'set-view': state.view = el.dataset.value; state.pendingDeleteId=null; render(); break;
+    case 'toggle-extrato': state.showExtrato = !state.showExtrato; render(); break;
+    case 'toggle-hide-values': state.valuesHidden = !state.valuesHidden; safeSet('razao-hide-values', state.valuesHidden); render(); break;
+    case 'open-new': openNewForm(el.dataset.type); break;
+    case 'edit-entry': openEditForm(id); break;
+    case 'close-form': state.showForm = false; state.editingId = null; render(); break;
+    case 'save-entry': handleSaveEntry(); break;
+    case 'request-delete': state.pendingDeleteId = id; render(); break;
+    case 'cancel-delete': state.pendingDeleteId = null; render(); break;
+    case 'confirm-delete': handleDeleteEntry(id); break;
+    case 'toggle-confirm': handleToggleConfirm(id); break;
+    case 'open-settings': state.settingsOpen = true; render(); break;
+    case 'close-settings': state.settingsOpen = false; state.changePinOpen = false; state.dangerResetOpen = false; render(); break;
+    case 'lock-now': state.screen = 'lock'; state.settingsOpen = false; render(); break;
+    case 'open-change-pin': state.changePinOpen = !state.changePinOpen; render(); break;
+    case 'submit-change-pin': handleChangePin(); break;
+    case 'open-danger-reset': state.dangerResetOpen = true; render(); break;
+    case 'cancel-danger-reset': state.dangerResetOpen = false; render(); break;
+    case 'confirm-danger-reset': handleResetAll(); break;
+  }
+});
+
+function afterRender() {
+  document.querySelectorAll('[data-pin-toggle]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const input = document.getElementById(btn.dataset.pinToggle);
+      if (!input) return;
+      if (input.type === 'password') { input.type = 'text'; btn.innerHTML = ICON.eyeOff; }
+      else { input.type = 'password'; btn.innerHTML = ICON.eye; }
+    });
+  });
+  ['pin1','pin2','pin-input','cp-current','cp-new1','cp-new2'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) restrictAlnum(el);
+  });
+  const pin1 = document.getElementById('pin1');
+  if (pin1) pin1.focus();
+  const pin2 = document.getElementById('pin2');
+  if (pin2) pin2.addEventListener('keyup', function(e){ if (e.key === 'Enter') handleSubmitSetup(); });
+  const pinInput = document.getElementById('pin-input');
+  if (pinInput) {
+    pinInput.focus();
+    pinInput.addEventListener('input', function() { if (pinInput.value.length === 4) handleSubmitUnlock(); });
+    pinInput.addEventListener('keyup', function(e) { if (e.key === 'Enter') handleSubmitUnlock(); });
+  }
+  if (state.screen === 'app') {
+    if (state.showForm) wireFormSheet();
+    const formOverlay = document.getElementById('form-overlay');
+    if (formOverlay) formOverlay.addEventListener('click', function(e) {
+      if (e.target.id === 'form-overlay') { state.showForm = false; state.editingId = null; render(); }
+    });
+    const settingsOverlay = document.getElementById('settings-overlay');
+    if (settingsOverlay) settingsOverlay.addEventListener('click', function(e) {
+      if (e.target.id === 'settings-overlay') { state.settingsOpen = false; state.changePinOpen = false; state.dangerResetOpen = false; render(); }
+    });
+  }
+}
+
+/* ---------- BOOT ---------- */
+loadData();
+state.screen = getPin() ? 'lock' : 'setup-pin';
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    try {
+      navigator.serviceWorker.register('service-worker.js').catch(function(){});
+    } catch (e) {}
+  });
+}
+</script>
+</body>
+</html>

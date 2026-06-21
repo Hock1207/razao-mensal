@@ -1,0 +1,16 @@
+{
+  "name": "Razão Mensal",
+  "short_name": "Razão",
+  "description": "Controle de orçamento mensal — receitas, despesas e parcelas",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDEFE3",
+  "theme_color": "#21302A",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
